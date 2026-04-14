@@ -1,0 +1,168 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Air Notebook Dashboard</title>
+    
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=DM+Mono:ital,wght@0,300;0,400;0,500;1,300;1,400;1,500&family=Syne:wght@400..800&display=swap" rel="stylesheet">
+    
+    <script src="https://cdn.jsdelivr.net/npm/@mediapipe/camera_utils/camera_utils.js" crossorigin="anonymous"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@mediapipe/control_utils/control_utils.js" crossorigin="anonymous"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@mediapipe/drawing_utils/drawing_utils.js" crossorigin="anonymous"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@mediapipe/hands/hands.js" crossorigin="anonymous"></script>
+
+    <script src="https://unpkg.com/lucide@latest"></script>
+
+    <link rel="stylesheet" href="./src/style.css">
+  </head>
+  <body class="dark-theme">
+    <div class="app-container">
+      
+      <!-- Top Navigation & Toolbar -->
+      <header class="top-toolbar">
+        <div class="main-row">
+          <div class="brand">
+            <h1 class="logo">
+              <i data-lucide="aperture"></i> AirDrawer
+            </h1>
+          </div>
+          
+          <div class="tools-container">
+            <div class="tool-section">
+              <div class="tool-group" id="tools-container">
+                <button class="tool-btn active" data-tool="pen" title="Pen"><i data-lucide="pen-tool"></i></button>
+                <button class="tool-btn" data-tool="marker" title="Marker"><i data-lucide="highlighter"></i></button>
+                <button class="tool-btn" data-tool="spray" title="Spray Paint"><i data-lucide="spray-can"></i></button>
+                <button class="tool-btn" data-tool="neon" title="Neon Glow"><i data-lucide="sparkles"></i></button>
+                <button class="tool-btn" data-tool="fill" title="Fill (Background)"><i data-lucide="paint-bucket"></i></button>
+                <button class="tool-btn" data-tool="eraser" title="Eraser"><i data-lucide="eraser"></i></button>
+              </div>
+            </div>
+
+            <div class="divider"></div>
+
+            <div class="tool-section color-section">
+              <div class="color-palette" id="color-palette">
+                <!-- Row 1 -->
+                <button class="color-btn active" style="--btn-color: #ffffff" data-color="#ffffff" title="White"></button>
+                <button class="color-btn" style="--btn-color: #ff2a6d" data-color="#ff2a6d" title="Pink"></button>
+                <button class="color-btn" style="--btn-color: #05d9e8" data-color="#05d9e8" title="Cyan"></button>
+                <button class="color-btn" style="--btn-color: #ffd700" data-color="#ffd700" title="Yellow"></button>
+                
+                <!-- Row 2 -->
+                <button class="color-btn" style="--btn-color: #7c6af7" data-color="#7c6af7" title="Purple"></button>
+                <button class="color-btn" style="--btn-color: #ff5e5e" data-color="#ff5e5e" title="Red"></button>
+                <button class="color-btn" style="--btn-color: #8bc34a" data-color="#8bc34a" title="Green"></button>
+                <button class="color-btn" style="--btn-color: #000000; border: 1px solid #333;" data-color="#000000" title="Black"></button>
+              </div>
+              
+              <div class="custom-color-picker-wrapper" title="More Colors">
+                <input type="color" id="color-picker" value="#ffffff" class="custom-color-picker" />
+              </div>
+            </div>
+
+            <div class="divider"></div>
+
+            <div class="tool-section slider-section">
+              <div class="slider-group">
+                <div class="slider-container">
+                  <i data-lucide="circle-dot" class="slider-icon"></i>
+                  <input type="range" id="brush-size" min="1" max="100" value="12" class="custom-slider">
+                  <span class="slider-label" id="brush-size-label">12px</span>
+                </div>
+                <div class="slider-container">
+                  <i data-lucide="droplet" class="slider-icon"></i>
+                  <input type="range" id="opacity" min="0.05" max="1" step="0.01" value="1" class="custom-slider">
+                  <span class="slider-label" id="opacity-label">100%</span>
+                </div>
+              </div>
+              <div id="brush-preview" class="brush-preview"></div>
+            </div>
+
+            <div class="divider"></div>
+
+            <div class="tool-section actions-section">
+              <button id="undo-btn" class="action-btn" title="Undo"><i data-lucide="undo"></i></button>
+              <button id="redo-btn" class="action-btn" title="Redo"><i data-lucide="redo"></i></button>
+              <button id="clear-btn" class="action-btn danger-btn" title="Clear"><i data-lucide="trash-2"></i></button>
+              <button id="export-btn" class="action-btn primary-btn" title="Export"><i data-lucide="download"></i></button>
+              <button id="help-btn" class="action-btn" title="Help / Gesture Guide"><i data-lucide="help-circle"></i></button>
+            </div>
+            
+            <div class="divider"></div>
+            
+            <div class="tool-section settings-section">
+              <label class="toggle-switch" title="Toggle Tracking">
+                <input type="checkbox" id="tracking-toggle" checked>
+                <span class="slider"></span>
+              </label>
+              <select id="camera-select" class="custom-select" title="Camera Source">
+                <option value="">Cameras...</option>
+              </select>
+            </div>
+          </div>
+        </div>
+        
+      </header>
+
+      <!-- Floating Status Meter (Right Side Below Bar) -->
+      <div class="floating-meter" id="floating-meter">
+        <div class="meter-title" id="meter-drag-handle" style="cursor: grab;"><i data-lucide="move"></i> Tracking Status</div>
+        <div class="meter-item">
+          <span class="meter-label">Gesture</span>
+          <span class="meter-value highlight" id="gesture-display">None</span>
+        </div>
+        <div class="meter-item">
+          <span class="meter-label">Strokes</span>
+          <span class="meter-value"><span id="stroke-count">0</span> / 30</span>
+        </div>
+        <div class="meter-item">
+          <span class="meter-label">Confidence</span>
+          <span class="meter-value" id="confidence-display">0%</span>
+        </div>
+        <div class="meter-item">
+          <span class="meter-label">FPS</span>
+          <span class="meter-value" id="fps-display">0</span>
+        </div>
+      </div>
+
+      <!-- Gesture Help Modal -->
+      <div id="gesture-modal" class="modal hidden">
+        <div class="modal-content">
+          <div class="modal-header">
+            <h2>Gesture Guide</h2>
+            <button id="close-modal-btn" class="tool-btn"><i data-lucide="x"></i></button>
+          </div>
+          <div class="gesture-hints-list">
+             <div class="hint-item"><i data-lucide="pointer"></i> <span><strong>Index Up:</strong> Draw</span></div>
+             <div class="hint-item"><i data-lucide="hand-metal"></i> <span><strong>Peace:</strong> Pause</span></div>
+             <div class="hint-item"><i data-lucide="grab"></i> <span><strong>Fist:</strong> Erase</span></div>
+             <div class="hint-item"><i data-lucide="thumbs-up"></i> <span><strong>Thumbs Up:</strong> Undo</span></div>
+             <div class="hint-item"><i data-lucide="hand"></i> <span><strong>Open Hand (Hold):</strong> Clear Canvas</span></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Main Canvas Area -->
+      <main class="main-canvas-area">
+        <canvas id="grid-bg" class="canvas-layer"></canvas>
+        <canvas id="drawing-canvas" class="canvas-layer"></canvas>
+        <canvas id="cursor-overlay" class="canvas-layer"></canvas>
+      </main>
+
+      <!-- Hidden nodes for Mediapipe -->
+      <div style="opacity: 0; position: absolute; pointer-events: none; width: 1px; height: 1px;">
+         <video id="input_video" autoplay playsinline></video>
+         <canvas id="output_canvas"></canvas>
+      </div>
+    </div>
+
+    <script type="module" src="./src/main.js"></script>
+    <script>
+      lucide.createIcons();
+    </script>
+  </body>
+</html>
